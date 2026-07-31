@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solo Game Material Designer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <div class="flex h-screen bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-50">
+            <!-- Sidebar -->
+            <aside class="w-64 bg-gray-100 dark:bg-gray-800 border-r border-gray-300 dark:border-gray-600 flex flex-col">
+                <div class="p-4 border-b border-gray-300 dark:border-gray-600">
+                    <h2 class="font-bold text-lg mb-2" id="projectName">Kein Projekt</h2>
+                    <p class="text-sm text-gray-600 dark:text-gray-400" id="docCount">0 Dokumente</p>
+                    
+                    <!-- Dokumentmaße -->
+                    <div class="mt-3 pt-3 border-t border-gray-300 dark:border-gray-600">
+                        <p class="text-xs font-semibold text-gray-600 dark:text-gray-400 mb-2">Format</p>
+                        <select id="formatSelect" onchange="changeDocumentFormat(this.value)" class="w-full px-2 py-1 rounded text-sm bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+                            <option value="">Wählen...</option>
+                            <option value="poker">Poker (89×64 mm)</option>
+                            <option value="tarot">Tarot (70×120 mm)</option>
+                            <option value="euro">Euro (59×92 mm)</option>
+                            <option value="square">Quadrat (80×80 mm)</option>
+                        </select>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-2" id="documentSize">Keine Größe gewählt</p>
+                    </div>
+
+                    <!-- Hintergrundfarbe -->
+                    <div class="mt-3 pt-3 border-t border-gray-300 dark:border-gray-600">
+                        <p class="text-xs font-semibold text-gray-600 dark:text-gray-400 mb-2">Hintergrundfarbe</p>
+                        <div class="flex items-center gap-2">
+                            <input type="color" id="bgColorPicker" value="#FFFFFF" onchange="changeBackgroundColor(this.value)" class="w-8 h-8 rounded cursor-pointer">
+                            <span class="text-xs text-gray-500 dark:text-gray-400" id="bgColorLabel">#FFFFFF</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-4">
+                    <h3 class="font-semibold text-sm mb-3 uppercase text-gray-600 dark:text-gray-400">Dokumente</h3>
+                    <div id="documentList" class="space-y-2 mb-4"></div>
+                    <button onclick="createNewDocument()" class="w-full px-3 py-2 rounded text-sm bg-green-500 text-white hover:bg-green-600 transition">
+                        + Neues Dokument
+                    </button>
+                </div>
+
+                <div class="p-4 border-t border-gray-300 dark:border-gray-600 text-xs text-gray-500 dark:text-gray-400">
+                    <p id="selectionInfo">0 Elemente gewählt</p>
+                    <button id="editTextBtn" onclick="editSelectedText()" class="hidden mt-2 w-full px-3 py-2 rounded text-sm bg-blue-500 text-white hover:bg-blue-600 transition">
+                        ✏️ Text bearbeiten
+                    </button>
+                    <!-- Texteigenschaften: nur bei markiertem Textfeld sichtbar -->
+                    <div id="textProps" class="hidden mt-3 pt-3 border-t border-gray-300 dark:border-gray-600 space-y-2">
+                        <div class="flex items-center gap-2">
+                            <label class="w-20 shrink-0">Schriftart</label>
+                            <select id="fontFamily" onchange="updateTextProp('fontFamily', this.value)" class="flex-1 px-1 py-1 rounded bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-xs">
+                                <option value="Arial, sans-serif">Arial</option>
+                                <option value="'Times New Roman', serif">Times New Roman</option>
+                                <option value="'Courier New', monospace">Courier New</option>
+                                <option value="Georgia, serif">Georgia</option>
+                                <option value="Verdana, sans-serif">Verdana</option>
+                                <option value="Impact, sans-serif">Impact</option>
+                                <option value="'Comic Sans MS', cursive">Comic Sans</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label class="w-20 shrink-0">Größe (pt)</label>
+                            <input type="number" id="fontSize" min="6" max="200" value="14" onchange="updateTextProp('fontSize', +this.value)" class="flex-1 px-1 py-1 rounded bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-xs w-16">
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main -->
+            <div class="flex-1 flex flex-col">
+                <!-- Main Toolbar -->
+                <div class="bg-gray-50 dark:bg-gray-800 border-b border-gray-300 dark:border-gray-600 px-4 py-2 flex items-center gap-3">
+                    <button onclick="zoomOut()" title="Verkleinern" class="px-2 py-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700">−</button>
+                    <input type="range" id="zoomSlider" min="10" max="500" value="100" onchange="setZoom(this.value)" class="w-24">
+                    <button onclick="zoomIn()" title="Vergrößern" class="px-2 py-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700">+</button>
+                    <span class="text-sm font-mono text-gray-600 dark:text-gray-400 w-12" id="zoomPercent">100%</span>
+                    <button onclick="zoomFit()" class="px-3 py-1 rounded text-sm hover:bg-gray-200 dark:hover:bg-gray-700">Anpassung</button>
+
+                    <div class="flex-1"></div>
+
+                    <div class="flex gap-1 border-r border-gray-300 dark:border-gray-600 pr-4">
+                        <button onclick="undo()" title="Rückgängig (Ctrl+Z)" class="px-3 py-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700">↶</button>
+                        <button onclick="redo()" title="Wiederherstellen (Ctrl+Y)" class="px-3 py-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700">↷</button>
+                    </div>
+
+                    <button onclick="toggleTheme()" class="px-3 py-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700" id="themeBtn">🌙</button>
+
+                    <div class="border-l border-gray-300 dark:border-gray-600 pl-3 flex gap-1">
+                        <button onclick="saveProject()" title="Projekt speichern (Ctrl+S)" class="px-3 py-1 rounded text-sm bg-green-600 text-white hover:bg-green-700">💾 Speichern</button>
+                        <button onclick="document.getElementById('loadFileInput').click()" title="Projekt laden" class="px-3 py-1 rounded text-sm bg-yellow-500 text-white hover:bg-yellow-600">📂 Laden</button>
+                        <input type="file" id="loadFileInput" accept=".sgmd" style="display:none" onchange="loadProject(this)">
+                    </div>
+                </div>
+
+                <!-- Tools Toolbar -->
+                <div id="toolsToolbar" class="bg-white dark:bg-gray-750 border-b border-gray-300 dark:border-gray-600 px-3 py-2 flex items-center gap-2 flex-wrap hidden">
+                    <span class="text-xs font-semibold text-gray-600 dark:text-gray-400 mr-2">Werkzeuge:</span>
+                    <button onclick="selectTool('select')" id="toolSelect" title="Auswählen (S)" class="tool-btn px-3 py-1 rounded text-sm bg-blue-500 text-white hover:bg-blue-600">✓ Wählen</button>
+                    <button onclick="selectTool('text')" id="toolText" title="Text hinzufügen (T)" class="tool-btn px-3 py-1 rounded text-sm hover:bg-gray-200 dark:hover:bg-gray-700">T Text</button>
+                    <button onclick="selectTool('rectangle')" id="toolRect" title="Rechteck hinzufügen (R)" class="tool-btn px-3 py-1 rounded text-sm hover:bg-gray-200 dark:hover:bg-gray-700">▭ Rechteck</button>
+                    <button onclick="selectTool('circle')" id="toolCircle" title="Kreis hinzufügen (C)" class="tool-btn px-3 py-1 rounded text-sm hover:bg-gray-200 dark:hover:bg-gray-700">⊙ Kreis</button>
+                    <button onclick="selectTool('line')" id="toolLine" title="Linie hinzufügen (L)" class="tool-btn px-3 py-1 rounded text-sm hover:bg-gray-200 dark:hover:bg-gray-700">/ Linie</button>
+                    <button onclick="selectTool('triangle')" id="toolTriangle" title="Dreieck hinzufügen" class="tool-btn px-3 py-1 rounded text-sm hover:bg-gray-200 dark:hover:bg-gray-700">△ Dreieck</button>
+                    
+                    <div class="flex-1"></div>
+
+                    <button onclick="copyElement()" title="Kopieren (Ctrl+C)" class="px-3 py-1 rounded text-sm hover:bg-gray-200 dark:hover:bg-gray-700 border-r border-gray-300 dark:border-gray-600 pr-4">📋 Kopieren</button>
+                    <button onclick="pasteElement()" id="pasteBtn" title="Einfügen (Ctrl+V)" class="px-3 py-1 rounded text-sm hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed" disabled>📌 Einfügen</button>
+
+                    <div class="border-l border-gray-300 dark:border-gray-600 pl-2 ml-2">
+                        <button onclick="exportSVG()" title="Exportieren als SVG" class="px-3 py-1 rounded text-sm hover:bg-gray-200 dark:hover:bg-gray-700">💾 SVG</button>
+                        <button onclick="exportPNG()" title="Exportieren als PNG" class="px-3 py-1 rounded text-sm hover:bg-gray-200 dark:hover:bg-gray-700">🖼️ PNG</button>
+                        <button onclick="exportPDF()" title="Exportieren als PDF" class="px-3 py-1 rounded text-sm hover:bg-gray-200 dark:hover:bg-gray-700">📄 PDF</button>
+                    </div>
+
+                    <span class="text-xs text-gray-500 dark:text-gray-400 border-l border-gray-300 dark:border-gray-600 pl-2 ml-2">Farbe:</span>
+                    <input type="color" id="fillColor" value="#000000" title="Füllfarbe" class="w-8 h-8 rounded cursor-pointer">
+                    <input type="color" id="strokeColor" value="#000000" title="Rahmenfarbe" class="w-8 h-8 rounded cursor-pointer">
+                </div>
+
+                <!-- Canvas -->
+                <div class="flex-1 overflow-auto bg-gray-50 dark:bg-gray-700 canvas-container" id="canvasContainer">
+                    <svg id="canvas" class="bg-white dark:bg-gray-600 shadow-lg" style="cursor: crosshair;"></svg>
+                    <div id="drawingGuide" style="position: absolute; border: 2px dashed #3B82F6; pointer-events: none; display: none;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="startScreen" class="absolute inset-0 bg-white dark:bg-gray-900 flex items-center justify-center">
+            <div class="text-center">
+                <h1 class="text-4xl font-bold mb-4 dark:text-white">Solo Game Material Designer</h1>
+                <p class="text-lg text-gray-600 dark:text-gray-400 mb-8">Erstelle und verwalte Spielkarten, Tracker und Verpackungsvorlagen</p>
+                <div class="flex gap-4 justify-center">
+                    <button onclick="newProject()" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">Neues Projekt</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
